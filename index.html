@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Employee Management System</title>
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="auth-screen">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="auth-hero">
+          <div class="auth-logo">EM</div>
+          <h1>EmpManager</h1>
+          <p>Employee Management System</p>
+        </div>
+        <div class="auth-body">
+          <div class="auth-tabs">
+            <button class="auth-tab active" onclick="switchAuthTab('signin')">Sign In</button>
+            <button class="auth-tab" onclick="switchAuthTab('signup')">Create Account</button>
+          </div>
+
+          <div class="auth-form show" id="form-signin">
+            <div class="auth-err" id="si-err"></div>
+            <div class="auth-field">
+              <label>Email address</label>
+              <input class="auth-input" id="si-email" type="email" placeholder="you@company.com" autocomplete="email"/>
+            </div>
+            <div class="auth-field">
+              <label>Password</label>
+              <div class="pw-wrap">
+                <input class="auth-input" id="si-pw" type="password" placeholder="••••••••" autocomplete="current-password"/>
+                <button class="pw-eye" onclick="togglePw('si-pw',this)" tabindex="-1">👁</button>
+              </div>
+            </div>
+            <button class="auth-submit" onclick="doSignIn()">Sign In →</button>
+            <div class="auth-hint">
+              <b>Demo Accounts</b>
+              🛡️ admin@acme.com / admin123<br>
+              📊 manager@acme.com / manager123<br>
+              👁️ viewer@acme.com / viewer123
+            </div>
+          </div>
+
+          <div class="auth-form" id="form-signup">
+            <div class="auth-err" id="su-err"></div>
+            <div class="auth-field">
+              <label>Full Name</label>
+              <input class="auth-input" id="su-name" placeholder="Jane Doe"/>
+            </div>
+            <div class="auth-field">
+              <label>Email address</label>
+              <input class="auth-input" id="su-email" type="email" placeholder="you@company.com"/>
+            </div>
+            <div class="auth-field">
+              <label>Password <span style="font-weight:400;color:#9ca3af">(min 6 chars)</span></label>
+              <div class="pw-wrap">
+                <input class="auth-input" id="su-pw" type="password" placeholder="Choose a strong password"/>
+                <button class="pw-eye" onclick="togglePw('su-pw',this)" tabindex="-1">👁</button>
+              </div>
+            </div>
+            <div class="auth-field">
+              <label>Select your role</label>
+              <div class="role-grid" id="role-grid">
+                <div class="role-opt chosen" onclick="pickRole(this,'Admin')"><div class="ri">🛡️</div><div class="rl">Admin</div><div class="rd">Full access</div></div>
+                <div class="role-opt" onclick="pickRole(this,'Manager')"><div class="ri">📊</div><div class="rl">Manager</div><div class="rd">Assign tasks</div></div>
+                <div class="role-opt" onclick="pickRole(this,'Viewer')"><div class="ri">👁️</div><div class="rl">Viewer</div><div class="rd">Read-only</div></div>
+                <div class="role-opt" onclick="pickRole(this,'Employee')"><div class="ri">👤</div><div class="rl">Employee</div><div class="rd">My tasks</div></div>
+              </div>
+            </div>
+            <button class="auth-submit" onclick="doSignUp()">Create Account →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout" id="app-layout" style="display:none">
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-dot">EM</div>
+        EmpManager
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">📊 Dashboard</div>
+        <div class="nav-item" data-page="employees" onclick="navigate('employees')">👤 Employees</div>
+        <div class="nav-item" data-page="tasks" onclick="navigate('tasks')">✅ Tasks</div>
+        <div class="nav-item" data-page="departments" onclick="navigate('departments')">🏢 Departments</div>
+      </nav>
+
+      <div class="sidebar-user" onclick="toggleUserMenu(event)">
+        <div class="user-menu" id="user-menu">
+          <div class="um-item" onclick="openMyProfile()">👤 My Profile</div>
+          <div class="um-item" onclick="openChangePw()">🔑 Change Password</div>
+          <div class="um-divider"></div>
+          <div class="um-item danger" onclick="doSignOut()">🚪 Sign Out</div>
+        </div>
+        <div class="su-av" id="su-av"></div>
+        <div style="flex:1;min-width:0">
+          <div class="su-name" id="su-name"></div>
+          <div class="su-role" id="su-role"></div>
+        </div>
+        <span class="su-arrow" id="su-arrow">▲</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <div class="header-title" id="header-title">Dashboard</div>
+        <div class="header-right">
+          <span class="role-pill stat-badge" id="role-pill"></span>
+          <button class="btn btn-primary hidden" id="add-emp-btn" onclick="openAddEmpModal()">＋ Add Employee</button>
+          <button class="btn btn-primary hidden" id="add-task-btn" onclick="openAddTaskModal(null)">＋ Assign Task</button>
+        </div>
+      </header>
+      <div class="content" id="content"></div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-overlay" id="emp-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="emp-modal-title">Add Employee</span>
+        <button class="close-btn" onclick="closeModal('emp-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="f-name" placeholder="John Doe"/></div>
+          <div class="form-group"><label class="form-label">Email *</label><input class="form-input" id="f-email" type="email" placeholder="john@company.com"/></div>
+          <div class="form-group"><label class="form-label">Department</label>
+            <select class="form-select" id="f-dept">
+              <option>Engineering</option><option>Design</option><option>Marketing</option><option>HR</option><option>Finance</option><option>Sales</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Role</label>
+            <select class="form-select" id="f-role">
+              <option>Software Engineer</option><option>Senior Engineer</option><option>Lead Engineer</option><option>Designer</option><option>Product Manager</option><option>Marketing Specialist</option><option>HR Manager</option><option>Finance Analyst</option><option>Sales Executive</option><option>Team Lead</option><option>Director</option><option>VP</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Annual Salary ($)</label><input class="form-input" id="f-salary" type="number" placeholder="80000"/></div>
+          <div class="form-group"><label class="form-label">Join Date</label><input class="form-input" id="f-joinDate" type="date"/></div>
+          <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="f-phone" placeholder="+1-555-0000"/></div>
+          <div class="form-group"><label class="form-label">Location / Office</label><input class="form-input" id="f-location" placeholder="New York"/></div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select class="form-select" id="f-status">
+              <option>Active</option><option>Inactive</option><option>On Leave</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('emp-modal')">Cancel</button>
+        <button class="btn btn-primary" id="emp-save-btn" onclick="saveEmployee()">Add Employee</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="view-modal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <span class="modal-title">Employee Profile</span>
+        <button class="close-btn" onclick="closeModal('view-modal')">×</button>
+      </div>
+      <div class="modal-body" id="view-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('view-modal')">Close</button>
+        <button class="btn btn-purple" id="view-assign-btn">📋 Assign Task</button>
+        <button class="btn btn-primary" id="view-edit-btn">Edit Employee</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="del-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Delete Employee</span>
+        <button class="close-btn" onclick="closeModal('del-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-weight:600;color:#dc2626;margin-bottom:8px">⚠️ This action cannot be undone.</p>
+        <p style="font-size:14px;color:#374151">You are about to permanently remove <strong id="del-name"></strong> from the system.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('del-modal')">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">Delete Employee</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <span class="modal-title" id="task-modal-title">Assign Task</span>
+        <button class="close-btn" onclick="closeModal('task-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group full"><label class="form-label">Task Title *</label><input class="form-input" id="t-title" placeholder="E.g. Prepare Q3 report"/></div>
+          <div class="form-group full"><label class="form-label">Description</label><textarea class="form-textarea" id="t-desc" placeholder="Describe the task, deliverables, or instructions…"></textarea></div>
+          <div class="form-group"><label class="form-label">Assign To *</label>
+            <select class="form-select" id="t-assignee"></select>
+          </div>
+          <div class="form-group"><label class="form-label">Priority</label>
+            <select class="form-select" id="t-priority">
+              <option value="High">🔴 High</option>
+              <option value="Medium" selected>🟡 Medium</option>
+              <option value="Low">🟢 Low</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Due Date</label><input class="form-input" id="t-due" type="date"/></div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select class="form-select" id="t-status">
+              <option value="To Do">📋 To Do</option>
+              <option value="In Progress">⚙️ In Progress</option>
+              <option value="Review">👁 Review</option>
+              <option value="Done">✅ Done</option>
+            </select>
+          </div>
+          <div class="form-group full"><label class="form-label">Tags / Category</label><input class="form-input" id="t-tags" placeholder="E.g. report, urgent, client-xyz"/></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('task-modal')">Cancel</button>
+        <button class="btn btn-primary" id="task-save-btn" onclick="saveTask()">Assign Task</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="view-task-modal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <span class="modal-title">Task Details</span>
+        <button class="close-btn" onclick="closeModal('view-task-modal')">×</button>
+      </div>
+      <div class="modal-body" id="view-task-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-danger btn-sm" id="del-task-btn">🗑 Delete</button>
+        <button class="btn btn-outline" onclick="closeModal('view-task-modal')">Close</button>
+        <button class="btn btn-primary" id="edit-task-btn">Edit Task</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="del-task-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Delete Task</span>
+        <button class="close-btn" onclick="closeModal('del-task-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-weight:600;color:#dc2626;margin-bottom:8px">⚠️ This cannot be undone.</p>
+        <p style="font-size:14px;color:#374151">Delete task: <strong id="del-task-name"></strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('del-task-modal')">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmDeleteTask()">Delete Task</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="profile-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">My Profile</span>
+        <button class="close-btn" onclick="closeModal('profile-modal')">×</button>
+      </div>
+      <div class="modal-body" id="profile-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('profile-modal')">Close</button>
+        <button class="btn btn-danger btn-sm" onclick="doSignOut()">🚪 Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="chpw-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">🔑 Change Password</span>
+        <button class="close-btn" onclick="closeModal('chpw-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-err" id="chpw-err"></div>
+        <div class="form-group" style="margin-bottom:14px">
+          <label class="form-label">Current Password</label>
+          <div class="pw-wrap"><input class="form-input auth-input" id="chpw-old" type="password" placeholder="Current password"/><button class="pw-eye" onclick="togglePw('chpw-old',this)">👁</button></div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px">
+          <label class="form-label">New Password <span style="font-weight:400;color:#9ca3af">(min 6 chars)</span></label>
+          <div class="pw-wrap"><input class="form-input auth-input" id="chpw-new" type="password" placeholder="New password"/><button class="pw-eye" onclick="togglePw('chpw-new',this)">👁</button></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <div class="pw-wrap"><input class="form-input auth-input" id="chpw-confirm" type="password" placeholder="Repeat new password"/><button class="pw-eye" onclick="togglePw('chpw-confirm',this)">👁</button></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('chpw-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="doChangePw()">Update Password</button>
+      </div>
+    </div>
+  </div>
+
+<script src="app.js"></script>
+</body>
+</html>
